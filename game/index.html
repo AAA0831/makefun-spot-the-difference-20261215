@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sword Over the Cloud Sea — Spot the Difference</title>
+<style>
+  :root{
+    --ink:#eef3ec; --muted:#b9c8bd; --gold:#f2c14e; --jade:#39c2a5; --red:#ff6b5e;
+    --panel:#10201c; --line:rgba(238,243,236,.18);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,"Noto Sans",sans-serif;color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 78% -8%,rgba(242,193,78,.20),transparent 60%),
+      radial-gradient(900px 600px at 8% 110%,rgba(57,194,165,.18),transparent 60%),
+      linear-gradient(160deg,#0a1714 0%,#10241e 52%,#0b1a22 100%);
+    padding:18px 22px 22px;
+  }
+  header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;max-width:1680px;margin:0 auto}
+  .title{min-width:300px}
+  h1{margin:0;font-size:34px;letter-spacing:.02em;line-height:1.05}
+  h1 .cn{color:var(--gold)}
+  .sub{color:var(--muted);margin-top:5px;font-size:15px}
+  .hud{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+  .stat{background:rgba(16,32,28,.82);border:1px solid var(--line);border-radius:14px;
+    padding:8px 16px;text-align:center;min-width:104px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+  .stat b{display:block;font-size:27px;line-height:1.05}
+  .stat span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .stat.remain{border-color:rgba(242,193,78,.75);background:linear-gradient(180deg,rgba(88,62,10,.85),rgba(48,36,8,.9))}
+  .stat.remain b{color:var(--gold);font-size:34px}
+  .bar{max-width:1680px;margin:14px auto 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .levels{display:flex;gap:8px}
+  button{font:inherit;cursor:pointer;color:var(--ink);background:rgba(20,42,36,.92);
+    border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-weight:600}
+  button:hover{border-color:var(--gold)}
+  button:focus-visible,.panel:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  button.active{background:var(--gold);color:#241a04;border-color:var(--gold)}
+  button:disabled{opacity:.42;cursor:not-allowed}
+  .msg{color:var(--muted);font-size:15px}
+  .msg strong{color:var(--ink)}
+  .dots{margin-left:auto;display:flex;gap:7px;align-items:center}
+  .dot{width:15px;height:15px;border-radius:50%;border:2px solid rgba(238,243,236,.45)}
+  .dot.on{background:var(--jade);border-color:var(--jade);box-shadow:0 0 10px rgba(57,194,165,.8)}
+  main{max-width:1680px;margin:12px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  figure{margin:0}
+  .panel{position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(238,243,236,.28);
+    box-shadow:0 18px 44px rgba(0,0,0,.45);cursor:crosshair;background:#dcebe4}
+  .panel svg{display:block;width:100%;height:auto}
+  figcaption{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;
+    letter-spacing:.12em;text-transform:uppercase;padding:7px 4px 0}
+  .marker{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:4px solid var(--gold);
+    border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px rgba(20,30,20,.55),0 0 18px rgba(242,193,78,.85);
+    animation:pop .35s ease-out}
+  .marker::after{content:"✓";position:absolute;right:-13px;top:-15px;width:26px;height:26px;border-radius:50%;
+    background:var(--jade);color:#06231c;font-weight:900;display:grid;place-items:center;font-size:16px;
+    border:2px solid #eafff8}
+  .wrong{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;color:var(--red);
+    font-size:42px;font-weight:900;line-height:44px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6);
+    animation:shake .4s ease-in-out}
+  .hintring{position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;border:4px dashed #fff;
+    border-radius:50%;pointer-events:none;animation:pulse .8s ease-in-out 3}
+  .cursor{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid #fff;border-radius:50%;
+    pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.5);display:none}
+  .cursor::before,.cursor::after{content:"";position:absolute;background:#fff;left:50%;top:50%}
+  .cursor::before{width:18px;height:3px;transform:translate(-50%,-50%)}
+  .cursor::after{width:3px;height:18px;transform:translate(-50%,-50%)}
+  @keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  @keyframes pulse{0%,100%{transform:scale(.82);opacity:.55}50%{transform:scale(1.08);opacity:1}}
+  footer{max-width:1680px;margin:10px auto 0;color:var(--muted);font-size:14px;display:flex;gap:18px;flex-wrap:wrap}
+  kbd{background:#1d352e;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;color:var(--ink)}
+  .overlay{position:fixed;inset:0;background:rgba(5,14,12,.62);display:none;place-items:center;z-index:5;padding:20px}
+  .overlay.show{display:grid}
+  .card{max-width:620px;width:100%;text-align:center;background:linear-gradient(170deg,#173129,#0d201b);
+    border:1px solid rgba(242,193,78,.55);border-radius:24px;padding:36px 42px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .card h2{margin:0 0 8px;font-size:40px}
+  .card h2 .cn{color:var(--gold)}
+  .card p{color:var(--muted);font-size:17px;line-height:1.55}
+  .card .big{font-size:21px;color:var(--ink)}
+  .card button{background:var(--gold);color:#241a04;border-color:var(--gold);font-size:18px;padding:13px 34px;margin-top:10px}
+  .stars{font-size:38px;color:var(--gold);letter-spacing:.25em}
+  @media (max-width:900px){main{grid-template-columns:1fr}h1{font-size:27px}.hud{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1><span class="cn">云海御剑</span> · Sword Over the Cloud Sea</h1>
+    <div class="sub">Spot the difference — two near-identical scenes, one swordsman, a sea of clouds.</div>
+  </div>
+  <div class="hud" aria-live="polite">
+    <div class="stat remain"><b id="remain">5</b><span>differences left</span></div>
+    <div class="stat"><b id="found">0 / 5</b><span>found</span></div>
+    <div class="stat"><b id="time">0:00</b><span>time</span></div>
+    <div class="stat"><b id="score">0</b><span>score</span></div>
+    <div class="stat"><b id="miss">0</b><span>misses</span></div>
+  </div>
+</header>
+
+<div class="bar">
+  <nav class="levels" id="levels" aria-label="Levels"></nav>
+  <button id="hint" type="button">Hint (<span id="hints">3</span>)</button>
+  <button id="restart" type="button">Restart level</button>
+  <button id="sound" type="button" aria-pressed="true">Sound on</button>
+  <span class="msg" id="msg">Click a difference in <strong>either</strong> picture.</span>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+</div>
+
+<main>
+  <figure>
+    <div class="panel" id="panelA" tabindex="0" role="application"
+         aria-label="Left picture. Use arrow keys to move the ring, Enter to mark a difference."></div>
+    <figcaption><span>Picture A · 原图</span><span id="capA"></span></figcaption>
+  </figure>
+  <figure>
+    <div class="panel" id="panelB" tabindex="0" role="application"
+         aria-label="Right picture. Use arrow keys to move the ring, Enter to mark a difference."></div>
+    <figcaption><span>Picture B · 找不同</span><span id="capB"></span></figcaption>
+  </figure>
+</main>
+
+<footer>
+  <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move ring</span>
+  <span><kbd>Enter</kbd> mark</span>
+  <span><kbd>H</kbd> hint</span>
+  <span><kbd>R</kbd> restart</span>
+  <span>Wrong clicks add 5 seconds. Every scene is drawn in code — no images, no network.</span>
+</footer>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="stars" id="stars">★★★</div>
+    <h2 id="ovTitle">Level complete</h2>
+    <p class="big" id="ovText"></p>
+    <p id="ovSub"></p>
+    <button id="ovBtn" type="button">Next level</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Sword Over the Cloud Sea — an original spot-the-difference game.
+   Every scene is generated as inline SVG by the code below: no image
+   files, no fonts, no network requests. It plays offline from this file. */
+
+const W = 800, H = 600;
+
+/* ---------- palettes: dawn, dusk, night ---------- */
+const LEVELS = [
+  { name:"Level 1 · Dawn 云海初醒", short:"1 · Dawn", diffs:["moon","crane","window","pineLantern","lotus"],
+    sky:["#bfe3dd","#eaf3df","#f7e8bd"], far:"#7fa8a0", mid:"#4d7d72", near:"#2c554b", cliff:"#23463e",
+    cloud:"#f4f8ef", cloudShade:"#cfe0d2", sun:"#f6c453", sunCore:"#fff3cf", water:"#bfe6e2", robe:"#e8f0e6",
+    trim:"#2e7d6b", roof:"#33524a", wood:"#5b4632", glow:"#ffd873" },
+  { name:"Level 2 · Dusk 暮云御剑", short:"2 · Dusk", diffs:["moon","flag","waterfall","sash","sparkle","bell","koi"],
+    sky:["#5d7fa6","#d99a6c","#f2c98a"], far:"#5d7391", mid:"#3f5a63", near:"#27474a", cliff:"#1d383c",
+    cloud:"#f3e2cd", cloudShade:"#d8b894", sun:"#ff9d5c", sunCore:"#ffe3b3", water:"#a8d8d2", robe:"#f2e7d5",
+    trim:"#b3543f", roof:"#3a3f52", wood:"#4c3826", glow:"#ffc46b" },
+  { name:"Level 3 · Night 星河剑影", short:"3 · Night", diffs:["crane","window","flag","pineLantern","waterfall","sash","lotus","islandTree","koi"],
+    sky:["#101d3d","#27406b","#4a6b8a"], far:"#33496e", mid:"#243a55", near:"#182c40", cliff:"#122334",
+    cloud:"#c9d6e8", cloudShade:"#93a9c4", sun:"#eef2ff", sunCore:"#ffffff", water:"#8fc3d9", robe:"#dfe8f5",
+    trim:"#7a5fb0", roof:"#232c47", wood:"#33291f", glow:"#ffe9a3" },
+];
+
+/* ---------- the difference catalogue ----------
+   x,y = centre in scene coordinates; the altered picture (B) applies
+   the change, picture A keeps the original. */
+const DIFFS = {
+  moon:        { x:664, y:96,  r:52, label:"a ring around the moon" },
+  crane:       { x:522, y:148, r:48, label:"an extra crane" },
+  window:      { x:150, y:262, r:44, label:"a lit pagoda window" },
+  flag:        { x:150, y:150, r:46, label:"the pagoda banner changed colour" },
+  pineLantern: { x:692, y:306, r:46, label:"a lantern in the pine" },
+  waterfall:   { x:336, y:392, r:50, label:"a second waterfall stream" },
+  sash:        { x:438, y:330, r:48, label:"the swordsman's sash changed colour" },
+  sparkle:     { x:566, y:372, r:48, label:"sparkles along the sword trail" },
+  bell:        { x:252, y:420, r:46, label:"the stone lantern is lit" },
+  lotus:       { x:206, y:524, r:48, label:"an extra lotus flower" },
+  islandTree:  { x:606, y:408, r:48, label:"a tree on the floating island" },
+  koi:         { x:478, y:540, r:48, label:"a koi in the cloud pond" },
+};
+
+/* ---------- scene drawing ---------- */
+function crane(x, y, s, flip, colour){
+  return `<g transform="translate(${x} ${y}) scale(${flip*s} ${s})" fill="none"
+    stroke="${colour}" stroke-width="4" stroke-linecap="round">
+    <path d="M-34 6 Q-14 -14 2 -2 Q18 -16 36 -8"/>
+    <path d="M2 -2 Q10 4 24 4" stroke-width="3"/>
+    <circle cx="27" cy="3" r="3.4" fill="${colour}" stroke="none"/>
+    <path d="M-4 2 L-20 14" stroke-width="3"/></g>`;
+}
+function pine(x, y, s, p){
+  let b = "";
+  const tiers = [[0,-118,86],[0,-84,108],[0,-46,128]];
+  for (const [dx,dy,w] of tiers)
+    b += `<path d="M${x+dx-w/2} ${y+dy+26} Q${x+dx} ${y+dy-16} ${x+dx+w/2} ${y+dy+26}
+      Q${x+dx} ${y+dy+8} ${x+dx-w/2} ${y+dy+26}Z" fill="${p.near}"/>`;
+  return `<path d="M${x-6} ${y} Q${x+2} ${y-60} ${x-2} ${y-112} L${x+8} ${y-112}
+    Q${x+10} ${y-54} ${x+8} ${y}Z" fill="${p.wood}"/>${b}`;
+}
+function lantern(x, y, s, body, glow){
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <circle r="30" fill="${glow}" opacity=".35"/>
+    <path d="M0 -34 V-18" stroke="#3a2c1c" stroke-width="3"/>
+    <ellipse rx="17" ry="21" fill="${body}"/>
+    <path d="M-17 0 H17 M-13 -13 Q0 -7 13 -13 M-13 13 Q0 7 13 13" stroke="rgba(90,40,10,.45)"
+      fill="none" stroke-width="2.4"/>
+    <rect x="-8" y="-24" width="16" height="6" rx="2" fill="#3a2c1c"/>
+    <rect x="-8" y="18" width="16" height="6" rx="2" fill="#3a2c1c"/>
+    <path d="M0 24 V38" stroke="#c2452d" stroke-width="3.4" stroke-linecap="round"/></g>`;
+}
+function lotus(x, y, s, petal){
+  let p = "";
+  for (const a of [-52,-26,0,26,52])
+    p += `<path d="M0 0 Q-11 -26 0 -40 Q11 -26 0 0Z" fill="${petal}" opacity=".92"
+      transform="rotate(${a})"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <ellipse cx="-30" cy="8" rx="30" ry="9" fill="#3d7a5c"/>
+    <ellipse cx="32" cy="10" rx="26" ry="8" fill="#356b50"/>${p}
+    <circle cy="-12" r="6" fill="#f2c14e"/></g>`;
+}
+function cloudBand(y, p, shade, seed){
+  let c = "";
+  const blobs = [[-40,150],[90,190],[230,160],[370,205],[520,165],[660,200],[790,160]];
+  blobs.forEach(([x,r],i)=>{
+    const yy = y + ((i*37+seed*13)%26) - 13;
+    c += `<ellipse cx="${x}" cy="${yy}" rx="${r}" ry="${r*0.30}" fill="${shade? p.cloudShade : p.cloud}"/>`;
+  });
+  return c;
+}
+
+function sceneSVG(level, altered){
+  const p = LEVELS[level];
+  const has = id => altered && LEVELS[level].diffs.includes(id);
+  const gid = (altered ? "b" : "a") + level;
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img"
+    aria-label="Swordsman flying over a sea of clouds past a pagoda">`;
+  s += `<defs>
+    <linearGradient id="sky${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${p.sky[0]}"/><stop offset=".55" stop-color="${p.sky[1]}"/>
+      <stop offset="1" stop-color="${p.sky[2]}"/></linearGradient>
+    <radialGradient id="sun${gid}"><stop offset="0" stop-color="${p.sunCore}"/>
+      <stop offset=".55" stop-color="${p.sun}"/><stop offset="1" stop-color="${p.sun}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fall${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dff2ee" stop-opacity=".92"/>
+      <stop offset="1" stop-color="${p.water}" stop-opacity=".55"/></linearGradient>
+  </defs>`;
+  s += `<rect width="${W}" height="${H}" fill="url(#sky${gid})"/>`;
+
+  /* stars (always faint, denser at night) */
+  const starN = level === 2 ? 90 : 26;
+  for (let i=0;i<starN;i++){
+    const x=(i*167)%W, y=(i*89)%300+14, r=1+((i*7)%3)*0.7;
+    s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" opacity="${level===2?0.9:0.4}"/>`;
+  }
+
+  /* sun / moon, with the ring difference */
+  s += `<circle cx="664" cy="96" r="86" fill="url(#sun${gid})"/>`;
+  if (has("moon"))
+    s += `<circle cx="664" cy="96" r="57" fill="none" stroke="${p.glow}" stroke-width="5"
+      stroke-dasharray="10 7" opacity=".95"/>`;
+  s += `<circle cx="664" cy="96" r="40" fill="${p.sunCore}"/>`;
+  if (level === 2)
+    s += `<circle cx="648" cy="86" r="7" fill="#d8deee"/><circle cx="678" cy="108" r="5" fill="#d8deee"/>`;
+
+  /* cranes */
+  s += crane(430,120,1,1,p.cliff) + crane(600,196,.72,1,p.cliff) + crane(322,86,.6,-1,p.cliff);
+  if (has("crane")) s += crane(522,148,.92,1,"#f4f1e6");
+
+  /* far + mid mountains */
+  s += `<path d="M0 330 L120 208 L235 318 L350 196 L470 322 L585 222 L700 330 L800 248 L800 600 L0 600Z"
+    fill="${p.far}" opacity=".75"/>`;
+  s += `<path d="M350 196 L382 232 L350 244 L320 230Z M120 208 L146 238 L120 248 L96 236Z"
+    fill="#ffffff" opacity=".8"/>`;
+  s += `<path d="M0 420 L150 300 L300 424 L455 306 L610 428 L800 330 L800 600 L0 600Z" fill="${p.mid}"/>`;
+
+  /* waterfall from the mid ridge */
+  s += `<path d="M300 326 Q306 408 302 490 Q319 500 336 490 Q332 406 338 326 Q319 314 300 326Z"
+    fill="url(#fall${gid})"/>
+    <path d="M312 340 Q310 410 313 478 M326 340 Q328 412 325 478" stroke="#ffffff"
+      stroke-width="4" fill="none" opacity=".65" stroke-linecap="round"/>`;
+  if (has("waterfall"))
+    s += `<path d="M346 338 Q350 410 347 486 Q358 493 369 486 Q367 408 370 338 Q358 330 346 338Z"
+      fill="url(#fall${gid})"/>
+      <path d="M358 352 Q359 414 358 474" stroke="#ffffff" stroke-width="3.4" fill="none"
+        opacity=".65" stroke-linecap="round"/>`;
+  s += `<ellipse cx="330" cy="498" rx="62" ry="14" fill="${p.water}" opacity=".85"/>
+    <ellipse cx="306" cy="492" rx="20" ry="8" fill="#ffffff" opacity=".8"/>
+    <ellipse cx="352" cy="494" rx="16" ry="7" fill="#ffffff" opacity=".7"/>`;
+
+  /* left cliff + pagoda */
+  s += `<path d="M0 600 L0 372 Q70 336 128 356 Q196 378 210 452 L226 600Z" fill="${p.cliff}"/>`;
+  s += `<path d="M0 372 Q70 336 128 356 L118 384 Q58 366 0 398Z" fill="${p.near}"/>`;
+  const px = 150;
+  s += `<g>
+    <rect x="${px-34}" y="300" width="68" height="62" fill="#e9dfca"/>
+    <rect x="${px-27}" y="244" width="54" height="52" fill="#f0e6d2"/>
+    <rect x="${px-20}" y="196" width="40" height="44" fill="#e9dfca"/>
+    <path d="M${px-52} 304 Q${px} 282 ${px+52} 304 L${px+40} 316 Q${px} 300 ${px-40} 316Z" fill="${p.roof}"/>
+    <path d="M${px-44} 248 Q${px} 228 ${px+44} 248 L${px+33} 259 Q${px} 245 ${px-33} 259Z" fill="${p.roof}"/>
+    <path d="M${px-38} 200 Q${px} 176 ${px+38} 200 L${px+27} 211 Q${px} 197 ${px-27} 211Z" fill="${p.roof}"/>
+    <rect x="${px-3}" y="158" width="6" height="26" fill="${p.wood}"/>
+    <circle cx="${px}" cy="154" r="6" fill="${p.glow}"/>
+    <rect x="${px-11}" y="318" width="22" height="44" rx="9" fill="${p.wood}"/>
+    <rect x="${px-9}" y="256" width="18" height="24" rx="3"
+      fill="${has("window") ? p.glow : "#31413c"}"/>
+    <rect x="${px-8}" y="206" width="16" height="20" rx="3" fill="#31413c"/>
+    ${has("window") ? `<circle cx="${px}" cy="268" r="30" fill="${p.glow}" opacity=".30"/>` : ""}
+  </g>`;
+  /* banner on the pagoda spire */
+  const flagColour = has("flag") ? "#c2452d" : "#2e7d6b";
+  s += `<path d="M${px+3} 160 L${px+44} 150 L${px+34} 164 L${px+44} 176 L${px+3} 172Z" fill="${flagColour}"/>`;
+  s += pine(66, 392, .8, p);
+
+  /* right cliff + pine */
+  s += `<path d="M800 600 L800 356 Q724 330 668 360 Q606 394 596 470 L584 600Z" fill="${p.cliff}"/>`;
+  s += `<path d="M800 356 Q724 330 668 360 L680 388 Q738 362 800 384Z" fill="${p.near}"/>`;
+  s += pine(700, 392, 1.15, p);
+  if (has("pineLantern")) s += lantern(692, 312, 1, "#e86a4a", p.glow);
+  s += lantern(640, 430, .72, "#e8a04a", p.glow);
+
+  /* floating island, hovering clear of the cloud sea */
+  s += `<g><path d="M548 402 Q606 380 664 402 L628 456 Q606 474 584 456Z" fill="${p.mid}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+    <ellipse cx="606" cy="400" rx="60" ry="15" fill="${p.far}" stroke="${p.glow}" stroke-width="2.5"/>
+    ${has("islandTree") ? pine(606, 402, .62, p) : `<circle cx="606" cy="386" r="13" fill="${p.near}"/>
+      <rect x="603" y="386" width="6" height="16" fill="${p.wood}"/>`}
+    <path d="M584 450 Q580 486 588 510 M628 450 Q634 480 626 502" stroke="${p.water}"
+      stroke-width="5" fill="none" opacity=".75" stroke-linecap="round"/></g>`;
+
+  /* the swordsman on his flying sword */
+  const sash = has("sash") ? "#c2452d" : "#2e7d6b";
+  s += `<g>
+    <path d="M322 404 Q440 372 566 356 L574 366 Q452 392 330 416Z" fill="#dfe9ec"/>
+    <path d="M322 404 L300 420 L338 414Z" fill="#b9cdd2"/>
+    <path d="M348 414 Q452 398 560 372" stroke="${p.glow}" stroke-width="4" fill="none"
+      opacity=".65" stroke-linecap="round"/>
+    <path d="M428 268 Q404 322 396 392 Q428 404 462 392 Q452 326 446 272Z" fill="${p.robe}"/>
+    <path d="M428 268 Q438 330 436 396 L462 392 Q452 326 446 272Z" fill="${p.trim}" opacity=".28"/>
+    <path d="M402 330 Q436 344 458 328 L456 348 Q432 360 404 350Z" fill="${sash}"/>
+    <path d="M452 340 Q486 356 492 392 Q468 384 454 360Z" fill="${sash}"/>
+    <path d="M432 282 Q478 262 516 272 Q484 292 442 300Z" fill="${p.robe}"/>
+    <path d="M420 286 Q388 306 372 340 Q398 338 424 312Z" fill="${p.robe}"/>
+    <circle cx="437" cy="244" r="21" fill="#f0c8a0"/>
+    <path d="M416 242 Q418 218 440 218 Q460 220 458 244 Q448 230 437 231 Q424 231 416 242Z" fill="#22302c"/>
+    <circle cx="440" cy="214" r="9" fill="#22302c"/>
+    <path d="M440 206 Q470 196 486 210 Q462 214 446 218Z" fill="${p.trim}"/>
+    <path d="M424 392 L418 410 M450 392 L458 408" stroke="#33413c" stroke-width="9" stroke-linecap="round"/>
+  </g>`;
+  if (has("sparkle")){
+    for (const [x,y,r] of [[566,372,13],[532,388,9],[596,352,9],[500,398,7]])
+      s += `<path d="M${x} ${y-r} L${x+r*.28} ${y-r*.28} L${x+r} ${y} L${x+r*.28} ${y+r*.28}
+        L${x} ${y+r} L${x-r*.28} ${y+r*.28} L${x-r} ${y} L${x-r*.28} ${y-r*.28}Z" fill="${p.glow}"/>`;
+  }
+
+  /* cloud sea */
+  s += cloudBand(492, p, true, level+1);
+  s += cloudBand(540, p, false, level+4);
+  s += `<rect y="556" width="${W}" height="44" fill="${p.cloud}"/>`;
+  s += cloudBand(566, p, false, level+7);
+
+  /* stone lantern on its rock, above the clouds */
+  s += `<path d="M196 486 Q216 442 252 438 Q292 442 310 486 Q252 502 196 486Z" fill="${p.cliff}"/>
+    <ellipse cx="252" cy="452" rx="46" ry="12" fill="${p.near}"/>`;
+  s += `<g transform="translate(252 420)">
+    <path d="M-24 -34 Q0 -52 24 -34 L16 -24 H-16Z" fill="${p.mid}"/>
+    <rect x="-13" y="-24" width="26" height="24" rx="3" fill="${has("bell") ? p.glow : "#43564f"}"/>
+    ${has("bell") ? `<circle r="34" fill="${p.glow}" opacity=".32"/>` : ""}
+    <rect x="-6" y="0" width="12" height="34" fill="${p.mid}"/>
+    <rect x="-18" y="34" width="36" height="9" rx="3" fill="${p.mid}"/></g>`;
+
+
+  /* lotus + koi on the cloud pond */
+  s += lotus(118, 540, .85, "#e88bb0");
+  if (has("lotus")) s += lotus(206, 526, 1.05, "#f2a7c3");
+  s += lotus(700, 548, .8, "#e88bb0");
+  if (has("koi"))
+    s += `<g transform="translate(478 540)"><path d="M-34 0 Q-6 -17 30 -4 Q38 0 30 5 Q-6 18 -34 0Z"
+      fill="#e86a3a"/><path d="M-34 0 L-54 -14 Q-48 0 -54 14Z" fill="#d9552b"/>
+      <circle cx="20" cy="-3" r="3.4" fill="#22302c"/>
+      <path d="M-8 -11 Q2 0 -8 11" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/></g>`;
+
+  /* cloud swirls and drifting sky lanterns (same in both pictures) */
+  for (const [x,y,r] of [[150,560,34],[330,578,42],[560,566,36],[720,584,30],[450,592,26]])
+    s += `<path d="M${x-r} ${y} Q${x} ${y-r*.55} ${x+r} ${y}" stroke="${p.cloudShade}"
+      stroke-width="7" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  s += lotus(352, 556, .62, "#e88bb0") + lotus(596, 580, .55, "#f2a7c3");
+  s += lantern(96, 150, .62, "#e8a04a", p.glow) + lantern(724, 196, .55, "#e86a4a", p.glow);
+
+  /* drifting mist + vignette */
+  s += `<ellipse cx="400" cy="452" rx="430" ry="34" fill="#ffffff" opacity=".16"/>
+        <ellipse cx="180" cy="300" rx="240" ry="26" fill="#ffffff" opacity=".12"/>`;
+  s += `</svg>`;
+  return s;
+}
+
+/* ---------- game state ---------- */
+const $ = id => document.getElementById(id);
+const state = {
+  level:0, unlocked:1, found:new Set(), misses:0, hints:3, score:0,
+  startedAt:Date.now(), penalty:0, timer:null, sound:true, over:false,
+  cursor:{x:400,y:300,panel:"A"},
+};
+let audio = null;
+function beep(freq, dur, type="sine", gain=0.08){
+  if (!state.sound) return;
+  try{
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+  }catch(e){ /* sound is optional */ }
+}
+const levelDiffs = () => LEVELS[state.level].diffs;
+const elapsed = () => Math.floor((Date.now() - state.startedAt)/1000) + state.penalty;
+const fmt = sec => Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0");
+
+function render(){
+  $("panelA").innerHTML = sceneSVG(state.level, false);
+  $("panelB").innerHTML = sceneSVG(state.level, true);
+  for (const id of state.found){
+    const d = DIFFS[id];
+    for (const panel of [$("panelA"), $("panelB")]){
+      const m = document.createElement("div");
+      m.className = "marker";
+      m.style.left = (d.x/W*100) + "%"; m.style.top = (d.y/H*100) + "%";
+      panel.appendChild(m);
+    }
+  }
+  const total = levelDiffs().length, left = total - state.found.size;
+  $("remain").textContent = left;
+  $("found").textContent = state.found.size + " / " + total;
+  $("miss").textContent = state.misses;
+  $("score").textContent = state.score;
+  $("hints").textContent = state.hints;
+  $("hint").disabled = state.hints <= 0 || state.over;
+  $("capA").textContent = LEVELS[state.level].name;
+  $("capB").textContent = left + " still hidden";
+  $("dots").innerHTML = levelDiffs().map(id =>
+    `<span class="dot${state.found.has(id) ? " on" : ""}"></span>`).join("");
+  $("levels").innerHTML = LEVELS.map((l,i) =>
+    `<button type="button" data-level="${i}" class="${i===state.level?"active":""}"
+      ${i >= state.unlocked ? "disabled" : ""}>${l.short} · ${l.diffs.length}</button>`).join("");
+  document.querySelectorAll("[data-level]").forEach(b =>
+    b.addEventListener("click", () => startLevel(+b.dataset.level, true)));
+}
+function tick(){ $("time").textContent = fmt(elapsed()); }
+
+function startLevel(level, keepScore){
+  state.level = level; state.found = new Set(); state.misses = 0; state.hints = 3;
+  state.penalty = 0; state.startedAt = Date.now(); state.over = false;
+  if (!keepScore) state.score = 0;
+  $("overlay").classList.remove("show");
+  $("msg").innerHTML = `Find <strong>${levelDiffs().length} differences</strong> — click either picture.`;
+  clearInterval(state.timer); state.timer = setInterval(tick, 250); tick();
+  render();
+}
+function guess(x, y, panelEl){
+  if (state.over) return;
+  const hit = levelDiffs().find(id => !state.found.has(id) &&
+    Math.hypot(DIFFS[id].x - x, DIFFS[id].y - y) <= DIFFS[id].r);
+  if (hit){
+    state.found.add(hit);
+    state.score += 100 + Math.max(0, 60 - elapsed());
+    beep(880, .18); setTimeout(() => beep(1320, .22), 110);
+    const left = levelDiffs().length - state.found.size;
+    $("msg").innerHTML = left
+      ? `Found: <strong>${DIFFS[hit].label}</strong>. ${left} to go.`
+      : `Found: <strong>${DIFFS[hit].label}</strong>. Scene complete!`;
+    render();
+    if (!left) finishLevel();
+  } else {
+    state.misses++; state.penalty += 5; state.score = Math.max(0, state.score - 25);
+    beep(180, .2, "triangle", .06);
+    const w = document.createElement("div");
+    w.className = "wrong"; w.textContent = "✕";
+    w.style.left = (x/W*100) + "%"; w.style.top = (y/H*100) + "%";
+    panelEl.appendChild(w); setTimeout(() => w.remove(), 650);
+    $("msg").innerHTML = `Not there — <strong>+5 seconds</strong>. ${levelDiffs().length - state.found.size} still hidden.`;
+    $("miss").textContent = state.misses; $("score").textContent = state.score; tick();
+  }
+}
+function finishLevel(){
+  state.over = true; clearInterval(state.timer);
+  const last = state.level === LEVELS.length - 1;
+  state.unlocked = Math.max(state.unlocked, Math.min(LEVELS.length, state.level + 2));
+  const secs = elapsed();
+  const stars = state.misses === 0 ? "★★★" : state.misses <= 3 ? "★★☆" : "★☆☆";
+  $("stars").textContent = stars;
+  $("ovTitle").innerHTML = last
+    ? `<span class="cn">御剑大成</span> — You win!`
+    : `<span class="cn">过关</span> — Level complete`;
+  $("ovText").textContent = last
+    ? `All three scenes cleared. Final score ${state.score}.`
+    : `${LEVELS[state.level].name} cleared in ${fmt(secs)} with ${state.misses} miss${state.misses===1?"":"es"}.`;
+  $("ovSub").textContent = last
+    ? "Dawn, dusk and night over the cloud sea — every difference found."
+    : `Score so far: ${state.score}. The next scene hides ${LEVELS[state.level+1].diffs.length} differences.`;
+  $("ovBtn").textContent = last ? "Play again" : "Next level";
+  $("overlay").classList.add("show");
+  beep(660,.25); setTimeout(()=>beep(880,.25),160); setTimeout(()=>beep(1180,.4),330);
+  render();
+}
+function useHint(){
+  if (state.hints <= 0 || state.over) return;
+  const left = levelDiffs().filter(id => !state.found.has(id));
+  if (!left.length) return;
+  state.hints--; state.score = Math.max(0, state.score - 40);
+  const d = DIFFS[left[0]];
+  for (const panel of [$("panelA"), $("panelB")]){
+    const ring = document.createElement("div");
+    ring.className = "hintring";
+    ring.style.left = (d.x/W*100) + "%"; ring.style.top = (d.y/H*100) + "%";
+    panel.appendChild(ring); setTimeout(() => ring.remove(), 2500);
+  }
+  $("msg").innerHTML = `Hint: look for <strong>${d.label}</strong> (−40 points).`;
+  $("hints").textContent = state.hints; $("score").textContent = state.score;
+  $("hint").disabled = state.hints <= 0;
+}
+
+/* mouse + touch */
+for (const [el, name] of [[$("panelA"),"A"],[$("panelB"),"B"]]){
+  el.addEventListener("click", ev => {
+    const r = el.getBoundingClientRect();
+    guess((ev.clientX - r.left)/r.width*W, (ev.clientY - r.top)/r.height*H, el);
+  });
+  el.addEventListener("focus", () => { state.cursor.panel = name; drawCursor(); });
+}
+/* keyboard ring */
+function drawCursor(){
+  document.querySelectorAll(".cursor").forEach(c => c.remove());
+  const el = state.cursor.panel === "A" ? $("panelA") : $("panelB");
+  const c = document.createElement("div");
+  c.className = "cursor"; c.style.display = "block";
+  c.style.left = (state.cursor.x/W*100) + "%"; c.style.top = (state.cursor.y/H*100) + "%";
+  el.appendChild(c);
+}
+document.addEventListener("keydown", ev => {
+  const step = ev.shiftKey ? 8 : 26, cur = state.cursor;
+  if (ev.key.startsWith("Arrow")){
+    ev.preventDefault();
+    if (ev.key === "ArrowLeft")  cur.x = Math.max(20, cur.x - step);
+    if (ev.key === "ArrowRight") cur.x = Math.min(W-20, cur.x + step);
+    if (ev.key === "ArrowUp")    cur.y = Math.max(20, cur.y - step);
+    if (ev.key === "ArrowDown")  cur.y = Math.min(H-20, cur.y + step);
+    drawCursor();
+  } else if (ev.key === "Enter" || ev.key === " "){
+    if (document.activeElement === $("panelA") || document.activeElement === $("panelB")){
+      ev.preventDefault();
+      guess(cur.x, cur.y, cur.panel === "A" ? $("panelA") : $("panelB"));
+      drawCursor();
+    }
+  } else if (ev.key.toLowerCase() === "h") useHint();
+  else if (ev.key.toLowerCase() === "r") startLevel(state.level, true);
+});
+$("hint").addEventListener("click", useHint);
+$("restart").addEventListener("click", () => startLevel(state.level, true));
+$("sound").addEventListener("click", () => {
+  state.sound = !state.sound;
+  $("sound").textContent = state.sound ? "Sound on" : "Sound off";
+  $("sound").setAttribute("aria-pressed", String(state.sound));
+});
+$("ovBtn").addEventListener("click", () => {
+  if (state.level === LEVELS.length - 1){ state.unlocked = LEVELS.length; startLevel(0, false); }
+  else startLevel(state.level + 1, true);
+});
+
+startLevel(0, false);
+</script>
+</body>
+</html>
